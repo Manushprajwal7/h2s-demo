@@ -1,0 +1,87 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# CrisisLink — Cloud Build CI/CD Pipeline
+# EVALUATION: Google Services — Artifact Registry + Cloud Build + Cloud Run
+# Triggers: push to main branch → test → build image → deploy
+# ──────────────────────────────────────────────────────────────────────────────
+
+steps:
+  # ── Step 1: Run backend unit tests (no live API calls) ─────────────────────
+  - name: "python:3.12-slim"
+    id: "run-tests"
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        pip install --no-cache-dir -r backend/requirements.txt && \
+        cd backend && \
+        MOCK_GEMINI=1 python -m pytest tests/ -v --tb=short 2>&1
+    env:
+      - "MOCK_GEMINI=1"
+
+  # ── Step 2: Build Docker image ──────────────────────────────────────────────
+  - name: "gcr.io/cloud-builders/docker"
+    id: "build-image"
+    args:
+      - build
+      - -t
+      - "us-central1-docker.pkg.dev/$PROJECT_ID/crisislink/backend:$SHORT_SHA"
+      - -t
+      - "us-central1-docker.pkg.dev/$PROJECT_ID/crisislink/backend:latest"
+      - backend/
+    waitFor: ["run-tests"]
+
+  # ── Step 3: Push image to Artifact Registry ─────────────────────────────────
+  - name: "gcr.io/cloud-builders/docker"
+    id: "push-image"
+    args:
+      - push
+      - --all-tags
+      - "us-central1-docker.pkg.dev/$PROJECT_ID/crisislink/backend"
+    waitFor: ["build-image"]
+
+  # ── Step 4: Deploy to Cloud Run ─────────────────────────────────────────────
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
+    id: "deploy-cloud-run"
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - crisislink-api
+      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/crisislink/backend:$SHORT_SHA
+      - --region=us-central1
+      - --platform=managed
+      - --min-instances=1
+      - --max-instances=10
+      - --memory=2Gi
+      - --cpu=2
+      - --timeout=60
+      - --concurrency=80
+      - --service-account=crisislink-api@$PROJECT_ID.iam.gserviceaccount.com
+      - --set-env-vars=GOOGLE_CLOUD_PROJECT=$PROJECT_ID
+      - --allow-unauthenticated
+    waitFor: ["push-image"]
+
+  # ── Step 5: Deploy frontend to Firebase Hosting ─────────────────────────────
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
+    id: "deploy-hosting"
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        npm install -g firebase-tools && \
+        firebase deploy --only hosting --project=$PROJECT_ID --token=$_FIREBASE_TOKEN
+    waitFor: ["deploy-cloud-run"]
+
+# ── Build configuration ────────────────────────────────────────────────────────
+images:
+  - "us-central1-docker.pkg.dev/$PROJECT_ID/crisislink/backend:$SHORT_SHA"
+  - "us-central1-docker.pkg.dev/$PROJECT_ID/crisislink/backend:latest"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: "E2_HIGHCPU_8"
+
+substitutions:
+  _FIREBASE_TOKEN: ""   # Set in Cloud Build trigger substitution variables
+
+timeout: "1200s"

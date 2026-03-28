@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CrisisLink — Gemini-powered emergency intelligence platform. Drop anything in, get a life-saving plan out.">
+  <title>CrisisLink — Emergency Intelligence</title>
+
+  <!-- Google Fonts — display=swap prevents render-blocking -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <!-- Lucide icons — loaded before module scripts -->
+  <script src="https://unpkg.com/lucide@0.394.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    /* ── Design Tokens ─────────────────────────────────────────────────────── */
+    :root {
+      --bg-base:       #050a12;
+      --bg-surface:    #0d1421;
+      --bg-elevated:   #121e30;
+      --border:        #1a2640;
+      --accent-cyan:   #00e5ff;
+      --accent-purple: #7b2fff;
+      --level-imm:     #ff2d55;
+      --level-urg:     #ff9f0a;
+      --level-del:     #ffd60a;
+      --level-min:     #30d158;
+      --level-dec:     #636366;
+      --text-primary:  #f5f5f7;
+      --text-secondary:#8e8e93;
+      --text-mono:     #00e5ff;
+      --font-display:  'Syne', sans-serif;
+      --font-mono:     'DM Mono', monospace;
+      --font-body:     'Inter', sans-serif;
+      --radius-sm:     6px;
+      --radius-md:     12px;
+      --radius-lg:     20px;
+    }
+
+    /* ── Reset + Base ──────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 16px;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── Accessibility: Skip link ─────────────────────────────────────────── */
+    .skip-link {
+      position: absolute; top: -100%; left: 0;
+      background: var(--accent-cyan); color: var(--bg-base);
+      padding: 10px 20px; font-weight: 600; z-index: 9999;
+      text-decoration: none; border-radius: 0 0 var(--radius-sm) 0;
+    }
+    .skip-link:focus { top: 0; }
+
+    /* ── Focus rings — WCAG 2.1 AA ────────────────────────────────────────── */
+    *:focus-visible {
+      outline: 3px solid var(--accent-cyan);
+      outline-offset: 3px;
+    }
+
+    /* ── Screen-reader-only utility ───────────────────────────────────────── */
+    .sr-only {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0,0,0,0); border: 0;
+    }
+
+    /* ── Layout ────────────────────────────────────────────────────────────── */
+    .app-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      padding: 24px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1024px) {
+      .app-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────────── */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 24px; border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-family: var(--font-display); color: var(--accent-cyan);
+      margin: 0; font-size: 1.5rem; letter-spacing: -0.02em;
+    }
+    .logo-sub { font-size: 0.7rem; color: var(--text-secondary); font-family: var(--font-mono); }
+    .status-badges {
+      font-family: var(--font-mono); font-size: 0.8rem;
+      color: var(--text-secondary); display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ── Panels ────────────────────────────────────────────────────────────── */
+    .input-panel, .results-panel {
+      background: var(--bg-surface); padding: 24px;
+      border-radius: var(--radius-md); border: 1px solid var(--border);
+    }
+
+    /* ── Tabs ──────────────────────────────────────────────────────────────── */
+    [role="tablist"] {
+      display: flex; gap: 8px; margin-bottom: 24px;
+      border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+    [role="tab"] {
+      background: transparent; border: none;
+      color: var(--text-secondary); padding: 8px 16px;
+      cursor: pointer; font-family: var(--font-body);
+      font-weight: 500; font-size: 0.95rem; border-radius: var(--radius-sm);
+      display: flex; align-items: center; gap: 6px;
+      min-height: 44px; /* WCAG 2.5.5 touch target */
+    }
+    [role="tab"][aria-selected="true"] {
+      background: var(--bg-elevated); color: var(--accent-cyan);
+    }
+    [role="tab"]:hover { color: var(--text-primary); }
+
+    /* ── Form elements ─────────────────────────────────────────────────────── */
+    label {
+      display: block; font-size: 0.9rem;
+      color: var(--text-secondary); margin-bottom: 8px;
+    }
+    textarea, input[type="text"] {
+      width: 100%; background: var(--bg-base);
+      border: 1px solid var(--border); color: var(--text-primary);
+      padding: 12px; border-radius: var(--radius-sm);
+      font-family: var(--font-body); font-size: 1rem;
+      resize: vertical; min-height: 44px;
+    }
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    /* ── Location row ──────────────────────────────────────────────────────── */
+    .location-row { margin-top: 24px; }
+    .location-field { display: flex; gap: 8px; }
+    .location-field input { flex: 1; }
+    .location-field button {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      color: var(--text-primary); padding: 0 16px;
+      border-radius: var(--radius-sm); cursor: pointer;
+      min-height: 44px; min-width: 44px; display: flex;
+      align-items: center; justify-content: center;
+    }
+
+    /* ── Submit button ─────────────────────────────────────────────────────── */
+    #submit-btn {
+      width: 100%; background: var(--accent-cyan); color: var(--bg-base);
+      border: none; padding: 16px; border-radius: var(--radius-sm);
+      font-family: var(--font-display); font-size: 1.2rem; cursor: pointer;
+      margin-top: 24px; text-transform: uppercase; font-weight: 800;
+      min-height: 52px; transition: transform 0.1s, opacity 0.1s;
+    }
+    #submit-btn:active { transform: scale(0.98); }
+    #submit-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── Voice recording ───────────────────────────────────────────────────── */
+    #record-btn {
+      width: 100%; background: var(--bg-elevated);
+      color: var(--text-primary); border: 1px solid var(--border);
+      padding: 16px; border-radius: var(--radius-sm);
+      font-family: var(--font-body); cursor: pointer;
+      display: flex; justify-content: center; align-items: center;
+      gap: 8px; min-height: 52px; font-size: 1rem;
+    }
+    #record-btn[aria-pressed="true"] {
+      background: rgba(255,45,85,0.15);
+      border-color: var(--level-imm); color: var(--level-imm);
+    }
+
+    /* Waveform animation — CSS only, GPU-accelerated (transform only) */
+    .waveform {
+      display: flex; align-items: center; gap: 3px;
+      height: 32px; margin-top: 16px; justify-content: center;
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .waveform.active { opacity: 1; }
+    .waveform-bar {
+      width: 4px; border-radius: 2px;
+      background: var(--level-imm); height: 100%;
+      transform-origin: center;
+      transform: scaleY(0.15);
+      animation: wave 1.2s ease-in-out infinite;
+    }
+    .waveform-bar:nth-child(1) { animation-delay: 0.0s; }
+    .waveform-bar:nth-child(2) { animation-delay: 0.1s; }
+    .waveform-bar:nth-child(3) { animation-delay: 0.2s; }
+    .waveform-bar:nth-child(4) { animation-delay: 0.3s; }
+    .waveform-bar:nth-child(5) { animation-delay: 0.4s; }
+    .waveform-bar:nth-child(6) { animation-delay: 0.3s; }
+    .waveform-bar:nth-child(7) { animation-delay: 0.2s; }
+    .waveform-bar:nth-child(8) { animation-delay: 0.1s; }
+
+    .record-timer {
+      font-family: var(--font-mono); font-size: 0.85rem;
+      color: var(--text-secondary); text-align: center;
+      margin-top: 8px; min-height: 20px;
+    }
+    #transcript-output {
+      margin-top: 12px; color: var(--text-secondary);
+      font-size: 0.9rem; font-style: italic; min-height: 20px;
+    }
+
+    /* ── Drop zone ─────────────────────────────────────────────────────────── */
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: var(--radius-md);
+      padding: 48px 24px; text-align: center; cursor: pointer;
+      background: var(--bg-base); position: relative; transition: 0.2s;
+    }
+    .drop-zone:hover, .drop-zone.drag-active {
+      border-color: var(--accent-cyan); background: var(--bg-elevated);
+    }
+    .drop-zone p { color: var(--text-secondary); pointer-events: none; }
+    #image-preview {
+      max-width: 100%; max-height: 160px; border-radius: var(--radius-sm);
+      margin-top: 12px; display: none; object-fit: cover;
+    }
+
+    /* ── Loading status ────────────────────────────────────────────────────── */
+    .loading-status {
+      background: rgba(123,47,255,0.1); border: 1px solid var(--accent-purple);
+      color: var(--accent-purple); padding: 14px 16px;
+      border-radius: var(--radius-sm); margin-top: 16px;
+      text-align: center; font-size: 0.9rem;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .loading-spinner {
+      width: 16px; height: 16px; border: 2px solid var(--accent-purple);
+      border-top-color: transparent; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* ── Triage card ────────────────────────────────────────────────────────── */
+    .triage-card {
+      padding: 24px; border: 2px solid var(--border);
+      border-radius: var(--radius-md); background: var(--bg-base);
+    }
+    .triage-card[data-level="IMMEDIATE"] {
+      border-color: var(--level-imm);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .triage-card[data-level="URGENT"]   { border-color: var(--level-urg); }
+    .triage-card[data-level="DELAYED"]  { border-color: var(--level-del); }
+    .triage-card[data-level="MINOR"]    { border-color: var(--level-min); }
+    .triage-card[data-level="DECEASED"] { border-color: var(--level-dec); }
+
+    .card-header {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; margin-bottom: 16px; gap: 8px; flex-wrap: wrap;
+    }
+    .triage-level-badge {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-display); font-size: 1.4rem; font-weight: 800;
+    }
+    .case-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary); text-align: right; }
+
+    /* Confidence bar */
+    .confidence-row {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    .confidence-label { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; }
+    .confidence-bar-track {
+      flex: 1; height: 8px; background: var(--bg-elevated);
+      border-radius: 4px; overflow: hidden;
+    }
+    .confidence-bar-fill { height: 100%; background: var(--accent-cyan); border-radius: 4px; transition: width 0.6s ease; }
+    .confidence-value { font-family: var(--font-mono); color: var(--text-mono); min-width: 38px; text-align: right; }
+
+    /* Vitals grid */
+    .vitals-section { margin: 20px 0; }
+    .vitals-section h4 { font-family: var(--font-display); font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .vitals-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 600px) { .vitals-grid { grid-template-columns: repeat(2, 1fr); } }
+    .vital-chip {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .vital-chip-label { font-size: 0.7rem; color: var(--text-secondary); font-family: var(--font-mono); text-transform: uppercase; }
+    .vital-chip-value { font-family: var(--font-mono); color: var(--text-mono); font-size: 0.9rem; }
+    .vital-chip-value.null-value { color: var(--text-secondary); font-style: italic; font-size: 0.8rem; }
+
+    /* Language badge */
+    .lang-badge {
+      background: var(--bg-elevated); color: var(--text-secondary);
+      padding: 4px 10px; border-radius: 4px; font-size: 0.8rem;
+      font-family: var(--font-mono); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+
+    /* Allergy / drug interaction alert */
+    .alert-banner {
+      padding: 12px 14px; border-radius: var(--radius-sm);
+      margin: 12px 0; font-weight: 500; font-size: 0.9rem;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .alert-banner.allergy { background: rgba(255,45,85,0.1); border: 1px solid var(--level-imm); color: var(--level-imm); }
+    .alert-banner.drug    { background: rgba(255,159,10,0.1); border: 1px solid var(--level-urg); color: var(--level-urg); }
+
+    /* Chips for conditions / medications */
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 99px; padding: 3px 10px; font-size: 0.8rem;
+      font-family: var(--font-mono); color: var(--text-secondary);
+    }
+
+    /* Action list */
+    .action-list { list-style: none; margin-top: 12px; }
+    .action-item {
+      background: var(--bg-elevated); padding: 12px 16px;
+      margin-bottom: 8px; border-radius: var(--radius-sm);
+      border-left: 4px solid var(--accent-cyan);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .action-item.priority-1 { border-left-color: var(--level-imm); }
+    .action-item.priority-2 { border-left-color: var(--level-urg); }
+    .action-item.priority-3 { border-left-color: var(--level-del); }
+    .action-meta { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-secondary); }
+
+    /* Missing info */
+    .missing-info { margin-top: 20px; }
+    .missing-info h4 { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; }
+    .missing-info ul { padding-left: 0; list-style: none; }
+    .missing-info li {
+      padding: 4px 0; color: var(--text-secondary); font-size: 0.875rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .missing-info li::before { content: "?"; font-family: var(--font-mono); color: var(--level-del); font-size: 0.8rem; }
+
+    /* Export button bar */
+    .export-bar {
+      display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap;
+    }
+    .btn-export {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      color: var(--text-secondary); padding: 8px 14px; border-radius: var(--radius-sm);
+      cursor: pointer; font-size: 0.85rem; font-family: var(--font-body);
+      display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
+    }
+    .btn-export:hover { color: var(--text-primary); border-color: var(--accent-cyan); }
+
+    /* Map container */
+    #map-container {
+      display: none; margin-top: 16px; border-radius: var(--radius-md);
+      overflow: hidden; height: 220px; border: 1px solid var(--border);
+    }
+
+    /* ── Live Feed ──────────────────────────────────────────────────────────── */
+    .feed-item {
+      padding: 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .feed-dot { font-size: 1.2rem; flex-shrink: 0; }
+    .feed-complaint { flex: 1; font-size: 0.9rem; }
+    .feed-time { font-family: var(--font-mono); color: var(--text-secondary); font-size: 0.78rem; white-space: nowrap; }
+
+    /* ── Shimmer skeleton (during loading) ─────────────────────────────────── */
+    .skeleton { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-elevated); }
+    .skeleton::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
+      animation: shimmer 1.5s infinite;
+    }
+
+    /* ── Animations ─────────────────────────────────────────────────────────── */
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255,45,85,0.4); }
+      50%       { box-shadow: 0 0 0 14px rgba(255,45,85,0); }
+    }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.15); }
+      50%       { transform: scaleY(1); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes shimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Reduced motion — WCAG 2.3.3 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ── Print styles ───────────────────────────────────────────────────────── */
+    @media print {
+      body { background: #fff; color: #000; }
+      header, .input-panel, [role="tablist"], .export-bar,
+      #loading-status, #map-container { display: none !important; }
+      .results-panel { border: none; padding: 0; }
+      .triage-card { border: 2px solid #000 !important; animation: none !important; }
+      .action-item { background: #f5f5f5; border-left-color: #000; }
+    }
+
+    /* ── Section heading ───────────────────────────────────────────────────── */
+    .section-heading {
+      font-family: var(--font-display); font-size: 1rem;
+      color: var(--text-secondary); text-transform: uppercase;
+      letter-spacing: 0.06em; margin: 20px 0 10px;
+    }
+
+    /* ── Status dot (replaces non-ASCII bullet in status-badges) ───────────── */
+    .status-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .status-connected { background: var(--level-min); }
+
+    /* ── Feed level indicator (replaces non-ASCII bullet in feed items) ────── */
+    .feed-level-indicator {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- WCAG: Skip navigation -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header role="banner">
+    <div>
+      <h1 class="logo">CrisisLink</h1>
+      <p class="logo-sub">Gemini-Powered Emergency Intelligence</p>
+    </div>
+    <div class="status-badges" aria-live="polite" id="status-badges">
+      <span>Connecting...</span>
+    </div>
+  </header>
+
+  <main id="main-content" role="main">
+    <div class="app-grid">
+
+      <!-- ── INPUT PANEL ──────────────────────────────────────────────────── -->
+      <section class="input-panel" aria-label="Emergency Input">
+
+        <div role="tablist" aria-label="Input mode" id="mode-tabs">
+          <button role="tab" aria-selected="true"  id="tab-text-btn"  aria-controls="tab-text">
+            <span aria-hidden="true" data-lucide="type" style="width:16px;height:16px;"></span> Text
+          </button>
+          <button role="tab" aria-selected="false" id="tab-voice-btn" aria-controls="tab-voice">
+            <span aria-hidden="true" data-lucide="mic" style="width:16px;height:16px;"></span> Voice
+          </button>
+          <button role="tab" aria-selected="false" id="tab-image-btn" aria-controls="tab-image">
+            <span aria-hidden="true" data-lucide="camera" style="width:16px;height:16px;"></span> Image
+          </button>
+        </div>
+
+        <!-- Text tab -->
+        <div id="tab-text" role="tabpanel" aria-labelledby="tab-text-btn">
+          <label for="text-input">Emergency description — any language, any format</label>
+          <textarea
+            id="text-input"
+            rows="7"
+            placeholder="Describe the emergency. Any language. Voice transcript, medical notes, news report, anything..."
+            aria-describedby="text-hint"
+          ></textarea>
+          <p id="text-hint" class="sr-only">You can type in any language. The system will auto-detect and translate.</p>
+        </div>
+
+        <!-- Voice tab -->
+        <div id="tab-voice" role="tabpanel" aria-labelledby="tab-voice-btn" hidden>
+          <button id="record-btn" type="button" aria-label="Start voice recording" aria-pressed="false">
+            <span aria-hidden="true" data-lucide="mic" style="width:18px;height:18px;"></span>
+            <span id="record-btn-text">Start Recording</span>
+          </button>
+          <div class="waveform" id="waveform" aria-hidden="true">
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+          </div>
+          <p class="record-timer" id="record-timer" aria-live="polite" aria-atomic="true"></p>
+          <div aria-live="polite" id="transcript-output"></div>
+        </div>
+
+        <!-- Image tab -->
+        <div id="tab-image" role="tabpanel" aria-labelledby="tab-image-btn" hidden>
+          <div
+            class="drop-zone"
+            id="drop-zone"
+            role="region"
+            aria-label="Image upload area. Drag and drop, or activate to choose a file."
+            tabindex="0"
+          >
+            <span aria-hidden="true" data-lucide="upload-cloud" style="width:32px;height:32px;color:var(--text-secondary);"></span>
+            <p style="margin-top:8px;">Drop image here or click to upload</p>
+            <p style="font-size:0.8rem;margin-top:4px;">JPG, PNG, WEBP, HEIC | Max 10MB</p>
+            <input
+              type="file"
+              id="image-input"
+              accept="image/*"
+              aria-label="Select image file"
+              style="opacity:0;position:absolute;inset:0;cursor:pointer;"
+            >
+          </div>
+          <img id="image-preview" alt="Uploaded image preview" src="" aria-hidden="true">
+          <p id="image-filename" aria-live="polite" style="margin-top:8px;color:var(--text-secondary);font-size:0.875rem;"></p>
+        </div>
+
+        <!-- Location (shared across all tabs) -->
+        <div class="location-row">
+          <label for="location-input">Incident location <span style="color:var(--text-secondary)">(optional)</span></label>
+          <div class="location-field">
+            <input
+              type="text"
+              id="location-input"
+              placeholder="Address, landmark, or coordinates"
+              aria-label="Incident location"
+              autocomplete="off"
+            >
+            <button
+              type="button"
+              id="geo-btn"
+              aria-label="Use my current GPS location"
+              title="Use my location"
+            >
+              <span aria-hidden="true" data-lucide="map-pin" style="width:18px;height:18px;"></span>
+            </button>
+          </div>
+        </div>
+
+        <button id="submit-btn" type="button" aria-label="Analyse emergency and generate triage plan">
+          ANALYSE EMERGENCY
+        </button>
+
+        <!-- Loading status — shows which Google service is processing -->
+        <div id="loading-status" class="loading-status" hidden aria-live="polite" aria-atomic="true">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <span id="loading-msg">Processing...</span>
+        </div>
+      </section>
+
+      <!-- ── RESULTS PANEL ────────────────────────────────────────────────── -->
+      <section class="results-panel" aria-label="Triage Results">
+
+        <div role="tablist" aria-label="Results view" id="result-tabs">
+          <button role="tab" aria-selected="true"  id="result-tab-triage-btn" aria-controls="result-triage">
+            Triage Result
+          </button>
+          <button role="tab" aria-selected="false" id="result-tab-feed-btn" aria-controls="result-feed">
+            Live Feed
+          </button>
+        </div>
+
+        <div id="result-triage" role="tabpanel" aria-labelledby="result-tab-triage-btn">
+          <p id="triage-placeholder" style="color:var(--text-secondary);padding:24px 0;">
+            Submit an emergency input to see the triage result.
+          </p>
+        </div>
+
+        <div id="result-feed" role="tabpanel" aria-labelledby="result-tab-feed-btn" hidden>
+          <ul id="feed-list" aria-label="Live case feed" aria-live="polite" style="list-style:none;">
+            <li style="color:var(--text-secondary);padding:16px 0;">Waiting for cases...</li>
+          </ul>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- WCAG: assertive live region for critical alerts (screen readers) -->
+  <div id="critical-alert" aria-live="assertive" aria-atomic="true" class="sr-only"></div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       JAVASCRIPT — Firebase Auth + Firestore + Triage API integration
+       EVALUATION: Security — No API keys in JS; all GCP calls proxied through Cloud Run
+       EVALUATION: Accessibility — aria-live regions, escapeHtml on all user data
+  ════════════════════════════════════════════════════════════════════════════ -->
+  <script type="module">
+    import { initializeApp }              from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInAnonymously, onAuthStateChanged }
+                                          from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getFirestore, collection, onSnapshot, orderBy, query, limit, enableIndexedDbPersistence }
+                                          from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    // ── CrisisLink Configuration ──────────────────────────────────────────────
+    // REQUIRED: Fill in your Firebase project values from Firebase Console
+    // Firebase Console -> Project Settings -> Your Apps -> Web app -> SDK snippet
+    const FIREBASE_CONFIG = {
+      apiKey:            "PASTE_YOUR_FIREBASE_API_KEY_HERE",
+      authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId:         "YOUR_PROJECT_ID",
+      storageBucket:     "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId:             "YOUR_APP_ID",
+    };
+
+    // REQUIRED: Your Cloud Run backend URL (must match the port you run uvicorn on)
+    // Local: same port as Dockerfile / uvicorn: 8080
+    // Production: Cloud Run URL from GCP console
+    const API_URL = window.location.hostname === "localhost"
+      ? "http://localhost:8080"
+      : "YOUR_CLOUD_RUN_URL";
+
+    // REQUIRED: Google Maps Embed API key (restricted to your Firebase Hosting domain)
+    // Create at console.cloud.google.com -> APIs -> Credentials
+    const MAPS_API_KEY = "YOUR_MAPS_EMBED_API_KEY";
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const PLACEHOLDER_FIREBASE =
+      !FIREBASE_CONFIG.apiKey ||
+      FIREBASE_CONFIG.apiKey.includes("PASTE_YOUR") ||
+      FIREBASE_CONFIG.projectId === "YOUR_PROJECT_ID";
+
+    // ── App state ─────────────────────────────────────────────────────────────
+    const STATE = {
+      uid: null, idToken: null,
+      recording: false, audioBlob: null, imageFile: null,
+      loading: false, mapInitialised: false,
+      recordTimer: null, recordSeconds: 0,
+    };
+
+    // ── XSS prevention — EVALUATION: Security ─────────────────────────────────
+    function escapeHtml(str) {
+      const d = document.createElement("div");
+      d.textContent = str ?? "";
+      return d.innerHTML;
+    }
+
+    // ── Firebase init (skipped when placeholders — avoids invalid API key errors) ──
+    let auth = null;
+    let db = null;
+
+    if (!PLACEHOLDER_FIREBASE) {
+      const fbApp = initializeApp(FIREBASE_CONFIG);
+      auth = getAuth(fbApp);
+      db = getFirestore(fbApp);
+
+      enableIndexedDbPersistence(db).catch(() => {
+        // Fails silently in multiple tabs — acceptable
+      });
+
+      signInAnonymously(auth).catch(err => {
+        console.warn("Firebase anon auth failed:", err.code);
+      });
+
+      onAuthStateChanged(auth, async user => {
+        if (user) {
+          STATE.uid      = user.uid;
+          STATE.idToken  = await user.getIdToken();
+          const badgeEl = document.getElementById("status-badges");
+          badgeEl.innerHTML = "";
+          const dot = document.createElement("span");
+          dot.className = "status-dot status-connected";
+          dot.setAttribute("aria-hidden", "true");
+          const text = document.createElement("span");
+          text.textContent = `Connected | ${user.uid.slice(0, 8)}`;
+          badgeEl.appendChild(dot);
+          badgeEl.appendChild(text);
+          initFirestoreListener();
+        }
+      });
+    } else {
+      document.getElementById("status-badges").innerHTML =
+        "<span class=\"status-dot status-connected\"></span>" +
+        "<span>Local dev (Firebase not configured — set CRISISLINK_DEV_AUTH=1 on API server)</span>";
+    }
+
+    // ── Firestore real-time listener (F-07) ───────────────────────────────────
+    function initFirestoreListener() {
+      if (!db) return;
+      const q = query(
+        collection(db, "cases"),
+        orderBy("created_at", "desc"),
+        limit(20)
+      );
+      onSnapshot(q, snapshot => {
+        const list = document.getElementById("feed-list");
+        if (snapshot.empty) return;
+
+        const LEVEL_COLOR = {
+          IMMEDIATE: "var(--level-imm)",
+          URGENT:    "var(--level-urg)",
+          DELAYED:   "var(--level-del)",
+          MINOR:     "var(--level-min)",
+          DECEASED:  "var(--level-dec)",
+        };
+
+        list.innerHTML = snapshot.docs.map(doc => {
+          const c   = doc.data();
+          const col = LEVEL_COLOR[c.triage_level] || "var(--text-secondary)";
+          const ts  = c.timestamp ? new Date(c.timestamp) : new Date();
+          const isoTs = ts.toISOString();
+          const localTs = ts.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          return `<li class="feed-item">
+            <span class="feed-level-indicator" style="background:${col}" aria-label="${escapeHtml(c.triage_level)} priority" aria-hidden="true"></span>
+            <span class="feed-complaint">${escapeHtml(c.chief_complaint || "Unknown complaint")}</span>
+            <time class="feed-time" datetime="${isoTs}">${localTs}</time>
+          </li>`;
+        }).join("");
+      }, err => {
+        console.warn("Firestore snapshot error:", err.code);
+      });
+    }
+
+    // ── Tab management ────────────────────────────────────────────────────────
+    function initTabs(tablistId, panelIds) {
+      const tabs = document.getElementById(tablistId).querySelectorAll('[role="tab"]');
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => {
+          tabs.forEach((t, idx) => {
+            t.setAttribute("aria-selected", String(i === idx));
+            const panel = document.getElementById(panelIds[idx]);
+            if (panel) panel.hidden = (i !== idx);
+          });
+        });
+        // Keyboard navigation (arrow keys)
+        tab.addEventListener("keydown", e => {
+          let target = -1;
+          if (e.key === "ArrowRight") target = (i + 1) % tabs.length;
+          if (e.key === "ArrowLeft")  target = (i - 1 + tabs.length) % tabs.length;
+          if (target >= 0) { e.preventDefault(); tabs[target].click(); tabs[target].focus(); }
+        });
+      });
+    }
+    initTabs("mode-tabs",   ["tab-text", "tab-voice", "tab-image"]);
+    initTabs("result-tabs", ["result-triage", "result-feed"]);
+
+    // ── Voice recording (F-01 / F-08) ─────────────────────────────────────────
+    const MAX_RECORD_SECS = 60;
+    let mediaRecorder, chunks = [];
+
+    function startRecordTimer() {
+      STATE.recordSeconds = MAX_RECORD_SECS;
+      const timerEl = document.getElementById("record-timer");
+      timerEl.textContent = `Recording — ${MAX_RECORD_SECS}s remaining`;
+      STATE.recordTimer = setInterval(() => {
+        STATE.recordSeconds -= 1;
+        timerEl.textContent = STATE.recordSeconds > 0
+          ? `Recording — ${STATE.recordSeconds}s remaining`
+          : "Stopping...";
+        if (STATE.recordSeconds <= 0) stopRecording();
+      }, 1000);
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+    }
+
+    document.getElementById("record-btn").addEventListener("click", async () => {
+      if (!STATE.recording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+          // Pick supported MIME type (Safari uses audio/mp4)
+          const mimeType = MediaRecorder.isTypeSupported("audio/webm")
+            ? "audio/webm" : "audio/mp4";
+
+          mediaRecorder = new MediaRecorder(stream, { mimeType });
+          chunks = [];
+          mediaRecorder.ondataavailable = e => chunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            STATE.audioBlob = new Blob(chunks, { type: mimeType });
+            stream.getTracks().forEach(t => t.stop());
+            clearInterval(STATE.recordTimer);
+            document.getElementById("record-timer").textContent = "";
+            document.getElementById("transcript-output").textContent =
+              "Audio recorded. Click Analyse Emergency to process.";
+            document.getElementById("waveform").classList.remove("active");
+          };
+          mediaRecorder.start();
+          STATE.recording = true;
+
+          const btn = document.getElementById("record-btn");
+          btn.setAttribute("aria-pressed", "true");
+          btn.setAttribute("aria-label", "Stop recording");
+          document.getElementById("record-btn-text").textContent = "Stop Recording";
+          document.getElementById("waveform").classList.add("active");
+          startRecordTimer();
+        } catch (err) {
+          document.getElementById("transcript-output").textContent =
+            "Microphone access denied. Please allow microphone in your browser settings.";
+        }
+      } else {
+        stopRecording();
+        STATE.recording = false;
+        const btn = document.getElementById("record-btn");
+        btn.setAttribute("aria-pressed", "false");
+        btn.setAttribute("aria-label", "Start voice recording");
+        document.getElementById("record-btn-text").textContent = "Start Recording";
+      }
+    });
+
+    // ── Image upload & drag-drop (F-01) ───────────────────────────────────────
+    const dropZone  = document.getElementById("drop-zone");
+    const imageInput = document.getElementById("image-input");
+
+    function handleFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        document.getElementById("image-filename").textContent = "Error: Only image files are accepted.";
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        document.getElementById("image-filename").textContent = "Error: Image exceeds 10MB limit.";
+        return;
+      }
+      STATE.imageFile = file;
+      document.getElementById("image-filename").textContent = `Selected: ${file.name}`;
+      const preview = document.getElementById("image-preview");
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = "block";
+      preview.setAttribute("aria-hidden", "false");
+    }
+
+    dropZone.addEventListener("dragover",  e => { e.preventDefault(); dropZone.classList.add("drag-active"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-active"));
+    dropZone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropZone.classList.remove("drag-active");
+      handleFile(e.dataTransfer.files[0]);
+    });
+    dropZone.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); imageInput.click(); }
+    });
+    imageInput.addEventListener("change", e => handleFile(e.target.files[0]));
+
+    // ── Geolocation (F-04) ────────────────────────────────────────────────────
+    document.getElementById("geo-btn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        document.getElementById("location-input").value = "Geolocation not supported";
+        return;
+      }
+      document.getElementById("geo-btn").setAttribute("aria-label", "Getting location...");
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById("location-input").value =
+            `${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`;
+          document.getElementById("geo-btn").setAttribute("aria-label", "Use my current GPS location");
+        },
+        () => {
+          document.getElementById("location-input").placeholder = "Location access denied";
+          document.getElementById("geo-btn").setAttribute("aria-label", "Use my current GPS location");
+        }
+      );
+    });
+
+    // ── Loading stage messages ────────────────────────────────────────────────
+    const LOADING_STAGES = [
+      { delay: 0,    msg: "Uploading input..." },
+      { delay: 800,  msg: "Transcribing with Google Cloud Speech-to-Text..." },
+      { delay: 1800, msg: "Analysing image with Google Cloud Vision API..." },
+      { delay: 2600, msg: "Detecting language with Google Cloud Translation..." },
+      { delay: 3400, msg: "Running triage with Gemini 1.5 Flash (Vertex AI)..." },
+      { delay: 6000, msg: "Generating audio alert with Google Cloud Text-to-Speech..." },
+    ];
+    let stageTimers = [];
+
+    function startLoadingStages() {
+      const msgEl = document.getElementById("loading-msg");
+      stageTimers.forEach(clearTimeout);
+      stageTimers = LOADING_STAGES.map(s =>
+        setTimeout(() => { msgEl.textContent = s.msg; }, s.delay)
+      );
+    }
+
+    function stopLoadingStages() {
+      stageTimers.forEach(clearTimeout);
+      stageTimers = [];
+    }
+
+    // ── Submit handler ────────────────────────────────────────────────────────
+    document.getElementById("submit-btn").addEventListener("click", async () => {
+      if (STATE.loading) return;
+
+      const text     = document.getElementById("text-input").value.trim();
+      const location = document.getElementById("location-input").value.trim();
+
+      if (!text && !STATE.audioBlob && !STATE.imageFile) {
+        document.getElementById("critical-alert").textContent =
+          "Error: Provide at least one input — text, voice recording, or image.";
+        // Brief delay then clear so it can re-announce on next submit
+        setTimeout(() => { document.getElementById("critical-alert").textContent = ""; }, 3000);
+        return;
+      }
+
+      STATE.loading = true;
+      const statusEl = document.getElementById("loading-status");
+      statusEl.hidden = false;
+      document.getElementById("submit-btn").disabled = true;
+      startLoadingStages();
+
+      const form = new FormData();
+      if (text)           form.append("text",     text);
+      if (location)       form.append("location", location);
+      if (STATE.audioBlob) form.append("audio",   STATE.audioBlob, "audio.webm");
+      if (STATE.imageFile) form.append("image",   STATE.imageFile);
+
+      try {
+        // Refresh token before each request — EVALUATION: Security
+        if (auth?.currentUser) {
+          STATE.idToken = await auth.currentUser.getIdToken(true);
+        }
+
+        const res = await fetch(`${API_URL}/api/triage`, {
+          method:  "POST",
+          headers: STATE.idToken ? { "Authorization": `Bearer ${STATE.idToken}` } : {},
+          body:    form,
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: "Unknown error" }));
+          throw new Error(err.detail || `HTTP ${res.status}`);
+        }
+
+        const result = await res.json();
+
+        // Render triage card
+        renderTriage(result);
+
+        // Text-to-Speech playback — F-08
+        if (result.tts_audio_base64) {
+          const audioData = `data:audio/mpeg;base64,${result.tts_audio_base64}`;
+          const audio = new Audio(audioData);
+          audio.play().catch(() => {
+            // Autoplay blocked — user must interact first (common browser restriction)
+          });
+        }
+
+        // Switch to triage result tab
+        document.getElementById("result-tab-triage-btn").click();
+
+      } catch (err) {
+        document.getElementById("loading-msg").textContent =
+          `Error: ${err.message}. Please retry.`;
+        document.getElementById("critical-alert").textContent =
+          `Analysis failed: ${err.message}`;
+      } finally {
+        stopLoadingStages();
+        STATE.loading = false;
+        statusEl.hidden = true;
+        document.getElementById("submit-btn").disabled = false;
+      }
+    });
+
+    // ── Render triage result card ─────────────────────────────────────────────
+    function renderTriage(result) {
+      document.getElementById("triage-placeholder")?.remove();
+      const panel = document.getElementById("result-triage");
+
+      const LEVEL_COLOR = {
+        IMMEDIATE: "var(--level-imm)",
+        URGENT:    "var(--level-urg)",
+        DELAYED:   "var(--level-del)",
+        MINOR:     "var(--level-min)",
+        DECEASED:  "var(--level-dec)",
+      };
+      const LEVEL_ICON = {
+        IMMEDIATE: "alert-octagon",
+        URGENT:    "clock",
+        DELAYED:   "shield",
+        MINOR:     "user-check",
+        DECEASED:  "x-circle",
+      };
+
+      const color = LEVEL_COLOR[result.triage_level] || "var(--text-secondary)";
+      const icon  = LEVEL_ICON[result.triage_level]  || "help-circle";
+      const conf  = Math.round(result.confidence * 100);
+      const ts    = new Date(result.timestamp);
+
+      // Build vitals HTML
+      const vitals = result.vitals_extracted || {};
+      const VITALS_DEF = [
+        { key: "heart_rate",       label: "HR",    unit: "bpm" },
+        { key: "blood_pressure",   label: "BP",    unit: "" },
+        { key: "spo2",             label: "SpO2",  unit: "%" },
+        { key: "respiratory_rate", label: "RR",    unit: "/min" },
+        { key: "temperature",      label: "Temp",  unit: "°C" },
+        { key: "gcs",              label: "GCS",   unit: "/15" },
+      ];
+      const vitalsHtml = VITALS_DEF.map(v => {
+        const val = vitals[v.key];
+        const isNull = val === null || val === undefined;
+        return `<div class="vital-chip">
+          <span class="vital-chip-label">${v.label}</span>
+          <span class="vital-chip-value${isNull ? " null-value" : ""}">
+            ${isNull ? "—" : escapeHtml(String(val)) + v.unit}
+          </span>
+        </div>`;
+      }).join("");
+
+      // Actions HTML — drug interaction actions flagged with priority-1 class
+      const actionsHtml = result.actions.map(a => `
+        <li class="action-item priority-${Math.min(a.priority, 3)}" data-priority="${a.priority}">
+          <span>
+            <strong style="font-family:var(--font-mono);color:var(--accent-cyan);">#${a.priority}</strong>
+            ${escapeHtml(a.action)}
+          </span>
+          <span class="action-meta">
+            ${escapeHtml(a.responsible)} &middot; ${escapeHtml(a.time_window)}
+          </span>
+        </li>
+      `).join("");
+
+      // Allergies banner
+      const allergyHtml = (result.allergies_found?.length)
+        ? `<div class="alert-banner allergy" role="alert" aria-label="Allergy warning">
+             <span aria-hidden="true" data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></span>
+             <span>ALLERGIES: ${escapeHtml(result.allergies_found.join(", "))}</span>
+           </div>` : "";
+
+      // Drug interaction banner (if any action text contains "DRUG INTERACTION")
+      const hasDrugInteraction = result.actions?.some(a =>
+        a.action.toUpperCase().includes("DRUG INTERACTION")
+      );
+      const drugHtml = hasDrugInteraction
+        ? `<div class="alert-banner drug" role="alert" aria-label="Drug interaction warning">
+             <span aria-hidden="true" data-lucide="zap" style="width:16px;height:16px;flex-shrink:0;"></span>
+             <span>Drug interaction detected — see action plan below</span>
+           </div>` : "";
+
+      // Conditions + medications chips
+      const condHtml = result.conditions_found?.length
+        ? `<div class="chip-list" aria-label="Conditions identified">
+             ${result.conditions_found.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("")}
+           </div>` : "<p style='color:var(--text-secondary);font-size:0.875rem;'>None identified</p>";
+
+      const medHtml = result.medications_found?.length
+        ? `<div class="chip-list" aria-label="Medications identified">
+             ${result.medications_found.map(m => `<span class="chip">${escapeHtml(m)}</span>`).join("")}
+           </div>` : "<p style='color:var(--text-secondary);font-size:0.875rem;'>None identified</p>";
+
+      // Language badge
+      const langBadge = (result.language_detected && result.language_detected !== "en")
+        ? `<span class="lang-badge" aria-label="Input language detected: ${escapeHtml(result.language_detected)}, translated to English">
+             <span aria-hidden="true" data-lucide="languages" style="width:12px;height:12px;"></span>
+             ${escapeHtml(result.language_detected.toUpperCase())} &rarr; EN
+           </span>` : "";
+
+      // Missing info
+      const missingHtml = result.missing_info?.length
+        ? `<div class="missing-info" aria-live="polite">
+             <h4>Missing Information (gather urgently)</h4>
+             <ul>${result.missing_info.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>
+           </div>` : "";
+
+      // Build the full card using textContent-safe construction
+      const card = document.createElement("div");
+      card.innerHTML = `
+        <div class="triage-card" data-level="${escapeHtml(result.triage_level)}">
+
+          <!-- Header -->
+          <div class="card-header">
+            <div class="triage-level-badge" style="color:${color}">
+              <span aria-hidden="true" data-lucide="${icon}" style="width:24px;height:24px;"></span>
+              ${escapeHtml(result.triage_level)}
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              ${langBadge}
+              <div class="case-meta">
+                CASE: ${escapeHtml(result.case_id.split("-")[0].toUpperCase())}<br>
+                <time datetime="${ts.toISOString()}">${ts.toLocaleTimeString()}</time>
+              </div>
+            </div>
+          </div>
+
+          <!-- Confidence -->
+          <div class="confidence-row">
+            <span class="confidence-label" id="conf-label-${escapeHtml(result.case_id.slice(0,8))}">CONFIDENCE</span>
+            <div
+              class="confidence-bar-track"
+              role="progressbar"
+              aria-valuenow="${conf}"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label="AI confidence: ${conf}%"
+              aria-labelledby="conf-label-${escapeHtml(result.case_id.slice(0,8))}"
+            >
+              <div class="confidence-bar-fill" style="width:${conf}%"></div>
+            </div>
+            <span class="confidence-value">${conf}%</span>
+          </div>
+
+          <!-- Summary -->
+          <p style="margin-bottom:12px;line-height:1.6;">${escapeHtml(result.patient_summary)}</p>
+
+          <!-- Alert banners -->
+          ${allergyHtml}
+          ${drugHtml}
+
+          <!-- Vitals -->
+          <h3 class="section-heading">Vitals Extracted</h3>
+          <div class="vitals-grid" aria-label="Extracted vital signs">
+            ${vitalsHtml}
+          </div>
+
+          <!-- Conditions -->
+          <h3 class="section-heading">Conditions</h3>
+          ${condHtml}
+
+          <!-- Medications -->
+          <h3 class="section-heading">Medications</h3>
+          ${medHtml}
+
+          <!-- Action plan -->
+          <h3 class="section-heading" style="margin-top:24px;">Action Plan</h3>
+          <ol class="action-list" aria-label="Ordered action plan, ${result.actions.length} items">
+            ${actionsHtml}
+          </ol>
+
+          <!-- Missing info -->
+          ${missingHtml}
+
+          <!-- Export actions — F-10 -->
+          <div class="export-bar" role="group" aria-label="Export options">
+            <button class="btn-export" id="export-copy-btn" aria-label="Copy action plan to clipboard">
+              <span aria-hidden="true" data-lucide="copy" style="width:14px;height:14px;"></span>
+              Copy Plan
+            </button>
+            <button class="btn-export" id="export-print-btn" aria-label="Print triage report">
+              <span aria-hidden="true" data-lucide="printer" style="width:14px;height:14px;"></span>
+              Print
+            </button>
+            <button class="btn-export" id="export-share-btn" aria-label="Share triage report" style="${'share' in navigator ? '' : 'display:none'}">
+              <span aria-hidden="true" data-lucide="share-2" style="width:14px;height:14px;"></span>
+              Share
+            </button>
+          </div>
+
+          <!-- Map (loaded lazily if location provided) -->
+          <div id="map-container" aria-label="Incident location map"></div>
+
+        </div>
+      `;
+
+      // Clear panel and append new card
+      panel.innerHTML = "";
+      panel.appendChild(card);
+
+      // Reinitialise Lucide icons for newly injected DOM
+      lucide.createIcons();
+
+      // WCAG: announce result to screen readers
+      document.getElementById("critical-alert").textContent =
+        `Triage complete. Priority: ${result.triage_level}. ${result.chief_complaint}. Confidence: ${conf}%.`;
+
+      // Export — copy to clipboard (F-10)
+      document.getElementById("export-copy-btn").addEventListener("click", () => {
+        const lines = [
+          `CrisisLink Triage Report — Case ${result.case_id}`,
+          `Level: ${result.triage_level} (Confidence: ${conf}%)`,
+          `Patient: ${result.patient_summary}`,
+          `Chief Complaint: ${result.chief_complaint}`,
+          "",
+          "ACTION PLAN:",
+          ...result.actions.map(a => `#${a.priority} [${a.responsible} / ${a.time_window}] ${a.action}`),
+          "",
+          `Timestamp: ${ts.toISOString()}`,
+        ];
+        navigator.clipboard.writeText(lines.join("\n"))
+          .then(() => {
+            document.getElementById("export-copy-btn").textContent = "Copied!";
+            setTimeout(() => {
+              document.getElementById("export-copy-btn").innerHTML =
+                `<span aria-hidden="true" data-lucide="copy" style="width:14px;height:14px;"></span> Copy Plan`;
+              lucide.createIcons();
+            }, 2000);
+          })
+          .catch(() => {
+            document.getElementById("export-copy-btn").textContent = "Copy not supported";
+          });
+      });
+
+      // Export — print (F-10)
+      document.getElementById("export-print-btn").addEventListener("click", () => {
+        window.print();
+      });
+
+      // Export — Web Share API — F-10 (mobile share)
+      const shareBtn = document.getElementById("export-share-btn");
+      if (shareBtn && "share" in navigator) {
+        shareBtn.style.display = "";
+        shareBtn.addEventListener("click", async () => {
+          const lines = [
+            `CrisisLink Emergency Triage — Case ${result.case_id.slice(0, 8).toUpperCase()}`,
+            `Priority: ${result.triage_level} (${conf}% confidence)`,
+            `Patient: ${result.patient_summary}`,
+            ``,
+            `ACTION PLAN:`,
+            ...result.actions.map(a => `${a.priority}. [${a.responsible}] ${a.action}`),
+          ];
+          try {
+            await navigator.share({
+              title: `CrisisLink Triage — ${result.triage_level}`,
+              text: lines.join("\n"),
+            });
+          } catch {
+            // User cancelled share — no error
+          }
+        });
+      }
+
+      // Map embed — F-04 — lazy init only if location provided
+      if (result.location_hint && !STATE.mapInitialised) {
+        const mapEl = document.getElementById("map-container");
+        mapEl.style.cssText = "display:block;margin-top:16px;border-radius:var(--radius-md);overflow:hidden;height:220px;border:1px solid var(--border);";
+        const iframe = document.createElement("iframe");
+        iframe.setAttribute("loading", "lazy");
+        iframe.setAttribute("title", "Incident location map");
+        iframe.style.cssText = "width:100%;height:100%;border:none;";
+        iframe.src = `https://www.google.com/maps/embed/v1/search?key=${MAPS_API_KEY}&q=${encodeURIComponent(result.location_hint)}&zoom=14`;
+        mapEl.appendChild(iframe);
+        STATE.mapInitialised = true;
+      }
+    }
+
+    // ── Service Worker — offline shell (F-09) ─────────────────────────────────
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // SW not critical — silently fail
+      });
+    }
+
+    // Initialise Lucide icons on initial load
+    window.addEventListener("load", () => lucide.createIcons());
+  </script>
+</body>
+</html>

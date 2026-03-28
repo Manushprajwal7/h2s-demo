@@ -1,0 +1,23 @@
+WINDOWS POWERSHELL VS BASH (quick reference)
+============================================
+
+1) Do not use \ at end of lines. Use one line, or end a line with backtick ` (rare).
+
+2) Variables:  $ProjectId = "my-id"   not   PROJECT_ID=my-id
+
+3) gcloud flags use two dashes:  --location   not  -location
+
+4) Command is  firebase  (not irebase).
+
+5) The repo script is ASCII-only so encoding cannot break it:
+      .\scripts\gcp-setup-windows.ps1
+      .\scripts\gcp-setup-windows.ps1 -BillingAccountId "YOUR-OPEN-BILLING-ID"
+
+   Skip billing if already linked:
+      .\scripts\gcp-setup-windows.ps1
+
+6) If execution policy blocks:
+      powershell -ExecutionPolicy Bypass -File .\scripts\gcp-setup-windows.ps1
+
+Project ID defaults to crisislink-hackathon-768e8 (see .firebaserc). Override:
+      .\scripts\gcp-setup-windows.ps1 -ProjectId "your-gcp-project-id"

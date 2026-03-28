@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest backend/tests/ -v --tb=short)",
+      "Bash(venvScriptspip install:*)",
+      "Bash(./venv/Scripts/pip install:*)",
+      "Bash(MOCK_GEMINI=1 ./venv/Scripts/python -m pytest backend/tests/ -v --tb=short)",
+      "Bash(source venv/Scripts/activate)",
+      "Bash(python -m pytest backend/tests/ -v)",
+      "Bash(pip show:*)",
+      "Bash(pip install:*)",
+      "Bash(pip list:*)",
+      "Bash(MOCK_GEMINI=1 python -c \"from backend.main import app, sanitize_for_gemini, build_triage_prompt, TriageResultFromGemini, SYSTEM_PROMPT; print\\(''All imports OK''\\); print\\(f''System prompt length: {len\\(SYSTEM_PROMPT\\)} chars''\\)\")",
+      "Bash(python -m pytest backend/tests/ --tb=short)",
+      "Read(//c/Users/Manus/.claude/projects/C--Users-Manus-OneDrive-Desktop-H2S-final-project/memory//**)",
+      "Read(//c/Users/Manus/.claude/projects/C--Users-Manus-OneDrive-Desktop-H2S-final-project/memory/**)",
+      "Bash(venv/Scripts/pip show:*)",
+      "Bash(venv/Scripts/pip install:*)"
+    ]
+  }
+}
